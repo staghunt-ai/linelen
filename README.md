@@ -2,6 +2,15 @@
 
 A small Python client for an HTTP quote service.
 
+`line_fits(text, limit)` reports whether one line fits in a character limit. It reads the length of the text and the limit, and nothing else.
+
+```python
+from oss_library import line_fits
+
+line_fits("hello", 5)  # True
+line_fits("hello", 4)  # False
+```
+
 ```python
 from oss_library import QuoteClient
 
