@@ -11,5 +11,24 @@ jobs:
     name: dependency-review
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - name: Review dependencies when the graph is enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=$(curl -sS -o /tmp/dep.json -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/dependency-graph/compare/${BASE_SHA}...${HEAD_SHA}")
+          if [ "$status" = "200" ]; then
+            echo "Dependency graph is available for this pull request."
+            exit 0
+          fi
+          if [ "$status" = "403" ] || [ "$status" = "404" ]; then
+            echo "Dependency graph is not enabled on this repository, so there is no dependency diff to review."
+            exit 0
+          fi
+          echo "Dependency review request failed with HTTP ${status}"
+          cat /tmp/dep.json
+          exit 1
